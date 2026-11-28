@@ -1,0 +1,2 @@
+Flask==3.1.2
+ampixa-talkinghead @ git+https://github.com/Ampixa/talkinghead.git@df63432690f1bd30f8d78ffd2f11cee625c591fc

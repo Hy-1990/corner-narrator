@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#efedf2">
+  <title>CornerNarrator</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/editor.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="CornerNarrator home"><span class="brand-mark" aria-hidden="true"></span>CornerNarrator</a>
+    <div class="top-right"><span class="local"><i></i> On this Mac</span><a href="https://github.com/Hy-1990/corner-narrator">GitHub <span aria-hidden="true">↗</span></a></div>
+  </header>
+  <main class="studio">
+    <section class="monitor" aria-labelledby="preview-title">
+      <div class="section-bar">
+        <h1 id="preview-title">Preview</h1>
+        <div class="view-switch" aria-label="Preview view">
+          <button id="layout-mode" type="button" aria-pressed="true">Layout</button>
+          <button id="output-mode" type="button" aria-pressed="false" disabled>Export</button>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <div class="empty" id="empty">
+          <div class="empty-art" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+          <button id="pick-video" class="soft-button" type="button">Choose a video</button>
+        </div>
+        <div class="frame" id="frame" hidden>
+          <video id="source-video" playsinline preload="metadata"></video>
+          <div id="bubble" class="bubble" hidden title="Drag to move the presenter"><img id="portrait-preview" alt="Presenter placement"></div>
+        </div>
+        <video id="rendered-video" class="rendered" playsinline preload="metadata" hidden></video>
+        <audio id="voice-preview" preload="metadata"></audio>
+      </div>
+      <div class="transport">
+        <button id="play" type="button" aria-label="Play preview" disabled><span aria-hidden="true">▶</span></button>
+        <output id="clock" for="seek">0:00 / 0:00</output>
+        <input id="seek" type="range" min="0" max="1" value="0" step="0.01" aria-label="Preview position" disabled>
+        <span id="format" class="format" hidden></span>
+      </div>
+    </section>
+    <aside class="inspector" aria-label="Video settings">
+      <form id="render-form">
+        <section class="inspector-section">
+          <h2>Source files</h2>
+          <label class="media-field">
+            <input type="file" name="video" accept=".mp4,.mov,.m4v,.webm" required>
+            <span class="file-icon video-icon" aria-hidden="true"></span>
+            <span><strong>Video</strong><small data-name="video">MP4, MOV, or WebM</small></span><span class="add" aria-hidden="true">+</span>
+          </label>
+          <label class="media-field">
+            <input type="file" name="voice" accept=".wav,.mp3,.m4a,.aac,.flac,.ogg,.opus" required>
+            <span class="file-icon voice-icon" aria-hidden="true">∿</span>
+            <span><strong>Narration</strong><small data-name="voice">WAV, MP3, or M4A</small></span><span class="add" aria-hidden="true">+</span>
+          </label>
+          <label class="media-field">
+            <input type="file" name="portrait" accept=".png,.jpg,.jpeg,.webp" required>
+            <span class="file-icon portrait-icon" aria-hidden="true"></span>
+            <span><strong>Portrait</strong><small data-name="portrait">PNG, JPEG, or WebP</small></span><span class="add" aria-hidden="true">+</span>
+          </label>
+        </section>
+        <section class="inspector-section controls">
+          <div class="control-title">
+            <h2>Presenter</h2>
+            <button id="reset" class="text-button" type="button">Reset</button>
+          </div>
+          <div class="range-row">
+            <label for="size">Bubble size</label><output id="size-value" for="size">28%</output>
+            <input type="range" id="size" name="size" min="0.14" max="0.48" step="0.01" value="0.28">
+          </div>
+          <div class="range-row">
+            <label for="portrait_y">Portrait framing</label>
+            <input type="range" id="portrait_y" name="portrait_y" min="0" max="1" step="0.01" value="0.33">
+          </div>
+          <label class="number-row">Narration starts<span><input type="number" name="offset" min="0" max="7200" step="any" value="0" required> s</span></label>
+          <details>
+            <summary>Bubble visibility</summary>
+            <div class="timing-fields">
+              <label class="number-row">Show from<span><input type="number" name="from" min="0" max="7200" step="any" value="0" required> s</span></label>
+              <label class="number-row">Hide at<span><input type="number" name="until" min="0" max="7200" step="any" placeholder="End"> s</span></label>
+            </div>
+          </details>
+        </section>
+        <input type="hidden" name="x" value="0.90">
+        <input type="hidden" name="y" value="0.82">
+        <footer class="actions">
+          <p id="status" role="status" aria-live="polite" hidden></p>
+          <button class="render-button" id="render" type="submit" disabled>Render video <span aria-hidden="true">↗</span></button>
+          <a class="download" id="download" hidden>Download MP4 <span aria-hidden="true">↓</span></a>
+        </footer>
+      </form>
+    </aside>
+  </main>
+</body>
+</html>
