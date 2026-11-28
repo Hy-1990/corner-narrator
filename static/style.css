@@ -216,12 +216,33 @@ h1, h2, p { margin: 0; }
   gap: 20px;
 }
 .project-card {
+  position: relative;
   display: flex; flex-direction: column; min-width: 0; overflow: hidden;
   border-radius: 14px;
   background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: var(--shadow-sm);
   transition: border-color 160ms var(--ease), box-shadow 180ms var(--ease), transform 180ms var(--ease);
+}
+.card-delete {
+  position: absolute; top: 10px; right: 10px; z-index: 3;
+  width: 30px; height: 30px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 8px;
+  background: rgba(15, 16, 18, 0.72); color: rgba(255, 255, 255, 0.84);
+  opacity: 0; pointer-events: none;
+  transition: opacity 140ms var(--ease), background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
+}
+.project-card:hover .card-delete,
+.project-card:focus-within .card-delete,
+.card-delete:focus-visible {
+  opacity: 1; pointer-events: auto;
+}
+.card-delete:hover {
+  background: var(--error); border-color: var(--error); color: #ffffff;
+}
+@media (hover: none) {
+  .card-delete { opacity: 1; pointer-events: auto; }
 }
 .project-card:hover {
   border-color: var(--line-strong);
@@ -728,6 +749,12 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 4px; }
   color: var(--ink); outline: none;
 }
 .unit-field em { font-style: normal; font-size: 11px; color: var(--ink-muted); }
+
+.audio-mode-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 12px; font-size: 12px; color: var(--ink-secondary);
+}
+.compact-segments button { height: 24px; padding: 0 10px; font-size: 11px; }
 
 .timing-disclosure { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
 .timing-disclosure summary {

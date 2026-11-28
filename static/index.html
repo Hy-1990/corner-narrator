@@ -260,6 +260,14 @@
                 <span class="unit-field"><input type="number" name="offset" min="0" max="7200" step="any" value="0"><em>s</em></span>
               </label>
 
+              <div class="audio-mode-row">
+                <span data-t="audioTrack">Output audio</span>
+                <div id="audio-mode" class="segments compact-segments" role="group" aria-label="Output audio" data-label="audioTrack" style="--count: 2">
+                  <button type="button" data-choice="narration" data-t="audioNarration" aria-pressed="true">Narration</button>
+                  <button type="button" data-choice="video" data-t="audioVideo" aria-pressed="false">Base video</button>
+                </div>
+              </div>
+
               <details class="timing-disclosure">
                 <summary>
                   <span data-t="visibility">Bubble visibility</span>
@@ -280,6 +288,7 @@
 
             <input type="hidden" name="x" value="0.90">
             <input type="hidden" name="y" value="0.82">
+            <input type="hidden" name="audio_mode" value="narration">
 
             <footer class="actions">
               <p id="status" role="status" hidden></p>
@@ -305,7 +314,7 @@
     <!-- LEGACY EXPORT VIEW -->
     <section id="legacy-view" class="legacy-view" hidden>
       <div class="workspace-heading">
-        <a href="#/" class="icon-button" aria-label="Back to projects">
+        <a href="#/" class="icon-button back-link" aria-label="Back to projects">
           <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>
         </a>
         <h1 data-t="earlierExport">Earlier export</h1>

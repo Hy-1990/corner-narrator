@@ -55,8 +55,12 @@ const portraitSlotImg = byId("portrait-slot-img");
 
 const urls = {};
 const media = { video: source, voice, portrait };
-const defaults = { size: 0.28, x: 0.90, y: 0.82, portrait_y: 0.33, offset: 0, from: 0, until: "" };
-const settings = () => Object.fromEntries(Object.keys(defaults).map((name) => [name, Number(fields[name].value)]));
+const defaults = { size: 0.28, x: 0.90, y: 0.82, portrait_y: 0.33, offset: 0, from: 0, until: "", audio_mode: "narration" };
+const settings = () => Object.fromEntries(
+  Object.keys(defaults).map((name) => [name, name === "audio_mode" ? (fields[name].value || "narration") : Number(fields[name].value)]),
+);
+let previewMuted = false;
+let previewVolumeLevel = 1;
 
 let mode = "layout";
 let rendering = false;
@@ -90,15 +94,26 @@ function updateRangeFill(input) {
   input.style.setProperty("--pct", clamp(pct / 100) * 100 + "%");
 }
 
+function applyAudioLevels() {
+  const useBaseAudio = settings().audio_mode === "video";
+  source.volume = previewVolumeLevel;
+  voice.volume = previewVolumeLevel;
+  result.volume = previewVolumeLevel;
+  source.muted = previewMuted || (Boolean(urls.voice) && !useBaseAudio);
+  voice.muted = previewMuted || useBaseAudio;
+  result.muted = previewMuted;
+}
+
 function updateExportAudio() {
-  const volume = result.muted ? 0 : Math.round(result.volume * 100);
-  const label = t(result.muted ? "unmutePreview" : "mutePreview");
+  applyAudioLevels();
+  const volume = previewMuted ? 0 : Math.round(previewVolumeLevel * 100);
+  const label = t(previewMuted ? "unmutePreview" : "mutePreview");
   exportVolume.value = volume;
   exportVolume.setAttribute("aria-valuetext", volume + "%");
   updateRangeFill(exportVolume);
   exportMute.setAttribute("aria-label", label);
   exportMute.title = label;
-  exportAudio.classList.toggle("is-muted", result.muted);
+  exportAudio.classList.toggle("is-muted", previewMuted);
 }
 
 function updateTimelineOverlays() {
@@ -139,6 +154,7 @@ function updateTransport() {
   updateFullscreenLabel();
   play.setAttribute("aria-label", video.paused ? t("play") : t("pause"));
   byId("clock").textContent = clock(video.currentTime) + " / " + clock(duration);
+  exportAudio.hidden = !duration;
   updateTimelineOverlays();
 }
 
@@ -232,7 +248,11 @@ function updateLayout() {
 }
 
 function syncNarration() {
-  if (mode !== "layout" || !urls.voice || !finiteDuration(voice)) return;
+  applyAudioLevels();
+  if (mode !== "layout" || !urls.voice || !finiteDuration(voice) || settings().audio_mode === "video") {
+    voice.pause();
+    return;
+  }
   const time = source.currentTime - settings().offset;
   if (time < 0 || time >= voice.duration || source.paused || source.seeking) {
     voice.pause();
@@ -251,9 +271,10 @@ function showMode(next, animate = false) {
     frame.hidden = next !== "layout" || !source.videoWidth;
     byId("empty").hidden = next !== "layout" || Boolean(source.videoWidth);
     result.hidden = next !== "export";
-    exportAudio.hidden = result.hidden;
+    exportAudio.hidden = !finiteDuration(activeVideo());
     updateLayout();
     updateTransport();
+    updateExportAudio();
   }, animate && next !== mode);
 }
 
@@ -308,7 +329,7 @@ function setAsset(kind, asset) {
       if (badgeIcon) badgeIcon.style.display = "";
     }
   }
-  source.muted = Boolean(urls.voice);
+  applyAudioLevels();
   updateSlotCount();
 }
 
@@ -330,7 +351,8 @@ function enqueue(task, failure = "saveError") {
       (error) => {
         if (project !== origin) return;
         setSaveState("saveError");
-        showStatus(failure === "saveError" ? failure : error.message, true);
+        const key = failure === "saveError" ? failure : (error.message in strings ? error.message : failure);
+        showStatus(key, true);
       },
     )
     .finally(() => {
@@ -469,13 +491,28 @@ byId("output-mode").addEventListener("click", () => showMode("export", true));
 byId("pick-video").addEventListener("click", () => fields.video.click());
 play.addEventListener("click", togglePlayback);
 seek.addEventListener("input", () => { activeVideo().currentTime = Number(seek.value); });
-exportMute.addEventListener("click", () => { result.muted = !result.muted; });
+exportMute.addEventListener("click", () => {
+  previewMuted = !previewMuted;
+  updateExportAudio();
+});
 exportVolume.addEventListener("input", () => {
   const volume = Number(exportVolume.value) / 100;
-  if (volume > 0) result.volume = volume;
-  result.muted = volume === 0;
+  if (volume > 0) previewVolumeLevel = volume;
+  previewMuted = volume === 0;
+  updateExportAudio();
 });
-result.addEventListener("volumechange", updateExportAudio);
+
+byId("audio-mode").addEventListener("click", (event) => {
+  const option = event.target.closest("[data-choice]");
+  if (!option || rendering) return;
+  const next = option.dataset.choice;
+  if (fields.audio_mode.value === next) return;
+  fields.audio_mode.value = next;
+  chooseSegment(byId("audio-mode"), next);
+  applyAudioLevels();
+  syncNarration();
+  saveChanges({ settings: settings() });
+});
 
 form.addEventListener("input", (event) => {
   if (event.target.type === "file") return;
@@ -497,7 +534,10 @@ byId("corner-presets").addEventListener("click", (event) => {
 });
 
 byId("reset").addEventListener("click", () => {
-  Object.entries(defaults).forEach(([key, value]) => { fields[key].value = value; });
+  Object.entries(defaults).forEach(([key, value]) => {
+    if (key !== "audio_mode") fields[key].value = value;
+  });
+  applyAudioLevels();
   updateLayout();
   syncNarration();
   saveChanges({ settings: settings() });
@@ -570,15 +610,22 @@ async function api(path, options) {
   if (response.status === 413) throw new Error("tooLarge");
   if (!response.headers.get("content-type")?.includes("application/json")) throw new Error("requestError");
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "requestError");
+  if (!response.ok) {
+    const err = new Error(data.error || "requestError");
+    if (data.recovery_path) err.recoveryPath = data.recovery_path;
+    throw err;
+  }
   return data;
 }
 
 function date(value) {
+  if (!value) return "";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "";
   return new Intl.DateTimeFormat(language === "zh" ? "zh-CN" : "en", {
     dateStyle: "medium",
     timeStyle: "short",
-  }).format(new Date(value));
+  }).format(parsed);
 }
 
 function element(tag, className, content) {
@@ -598,9 +645,12 @@ function showProgress(item) {
   const fraction = item.fraction;
   if (Number.isFinite(fraction)) meter.value = Math.floor(100 * fraction);
   else meter.removeAttribute("value");
+  const startedAt = Date.parse(item.created);
   byId("render-percent").value = Number.isFinite(fraction)
     ? meter.value + "%"
-    : clock(Math.max(0, (Date.now() - Date.parse(item.created)) / 1000));
+    : Number.isFinite(startedAt)
+      ? clock(Math.max(0, (Date.now() - startedAt) / 1000))
+      : "";
 }
 
 function openExport(item, preview = true) {
@@ -639,8 +689,9 @@ function paintExports(exports, previous) {
   container.replaceChildren(
     ...exports.map((item) => {
       const row = element("div", "export-row");
-      const time = element("time", "", date(item.created));
-      time.dateTime = item.created;
+      const formattedDate = date(item.created);
+      const time = element("time", "", formattedDate);
+      if (formattedDate) time.dateTime = item.created;
       row.append(time);
       if (item.status === "done") {
         const action = element("button", "", t("openExport"));
@@ -708,11 +759,39 @@ function card(item, legacy = false) {
     tag.append(element("span", "state-dot"), document.createTextNode(t(stateKey)));
     meta.append(tag);
   }
-  const time = element("time", "", date(item.updated || item.created));
-  time.dateTime = item.updated || item.created;
-  meta.append(time);
+  const timestamp = item.updated || item.created;
+  const formattedDate = date(timestamp);
+  if (formattedDate) {
+    const time = element("time", "", formattedDate);
+    time.dateTime = timestamp;
+    meta.append(time);
+  }
   body.append(meta);
   link.append(cover, body);
+  if (!legacy && !running) {
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "card-delete";
+    del.setAttribute("aria-label", t("deleteProject"));
+    del.title = t("deleteProject");
+    del.innerHTML = '<svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h10M6.2 4.5V3.2c0-.4.3-.7.7-.7h2.2c.4 0 .7.3.7.7v1.3M5 4.5l.6 8.2c0 .5.4.8.9.8h3c.5 0 .9-.3.9-.8L11 4.5"/></svg>';
+    del.addEventListener("click", async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const projectTitle = item.name || t("untitled");
+      if (!confirm(t("deleteConfirm").replace("{name}", projectTitle))) return;
+      del.disabled = true;
+      try {
+        await api("/api/projects/" + item.id, { method: "DELETE" });
+        await refreshLibrary(routeToken);
+      } catch (err) {
+        const key = err.recoveryPath ? "deleteRollbackError" : (err.message in strings ? err.message : "deleteError");
+        setLibraryMessage(key, err.recoveryPath || "");
+        del.disabled = false;
+      }
+    });
+    link.append(del);
+  }
   return link;
 }
 
@@ -730,9 +809,10 @@ function paintLibrary(data) {
   byId("legacy-list").replaceChildren(...data.legacy.map((item) => card(item, true)));
 }
 
-function setLibraryMessage(key) {
+function setLibraryMessage(key, detail = "") {
   byId("library-message").hidden = !key;
-  byId("library-message").textContent = key ? t(key) : "";
+  const text = key ? t(key) : "";
+  byId("library-message").textContent = detail ? `${text} ${detail}` : text;
 }
 
 function paintNavigation() {
@@ -815,8 +895,9 @@ async function route() {
       project = saved;
       byId("project-name").value = saved.name;
       Object.entries(saved.settings).forEach(([key, value]) => {
-        fields[key].value = key === "until" && !value ? "" : value;
+        if (fields[key]) fields[key].value = key === "until" && !value ? "" : value;
       });
+      chooseSegment(byId("audio-mode"), fields.audio_mode.value || "narration");
       Object.keys(media).forEach((kind) => setAsset(kind, saved.assets[kind]));
       byId("format").hidden = true;
       result.removeAttribute("src");
