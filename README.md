@@ -2,7 +2,7 @@
 
 Turn a video, a voiceover, and a portrait into an MP4 with a round, lip-synced presenter. CornerNarrator runs locally on Apple Silicon Macs.
 
-[Quick start](#quick-start) · [Watch the demo](https://github.com/Hy-1990/corner-narrator/releases/download/v0.1.0/cornernarrator-demo.mp4) · [简体中文](README.zh-CN.md)
+[Quick start](#quick-start) · [TalkingHead setup](#ampixa-talkinghead-setup) · [Watch the demo](https://github.com/Hy-1990/corner-narrator/releases/download/v0.1.0/cornernarrator-demo.mp4) · [简体中文](README.zh-CN.md)
 
 [![CornerNarrator workspace beside an exported vertical video with a circular presenter in the lower-right corner](docs/media/demo-preview.jpg)](https://github.com/Hy-1990/corner-narrator/releases/download/v0.1.0/cornernarrator-demo.mp4)
 
@@ -10,18 +10,64 @@ The demo is an actual CornerNarrator export. It uses a generated portrait and a 
 
 ## Quick start
 
-Use an **Apple Silicon Mac** with Homebrew and Git. These commands install FFmpeg and uv, then set up Python 3.12 for the app.
+Use an **Apple Silicon Mac** with native arm64 Python 3.12, pip, Git, and FFmpeg. With Homebrew, install FFmpeg using `brew install ffmpeg` if needed. From the project directory, install the Python dependencies once and start the app with your existing Python.
 
 ```sh
-brew install uv ffmpeg
 git clone https://github.com/Hy-1990/corner-narrator.git
 cd corner-narrator
-uv venv --python 3.12
-uv pip install -r requirements.txt
-.venv/bin/python app.py
+python3.12 -m pip install --target .local/dependencies -r requirements.txt
+PYTHONPATH="$PWD/.local/dependencies" python3.12 app.py
 ```
 
-Open [127.0.0.1:8765](http://127.0.0.1:8765). Leave the terminal running while you work. The first render downloads the [Ampixa TalkingHead model weights](https://huggingface.co/ampixa/talkinghead).
+Open [127.0.0.1:8765](http://127.0.0.1:8765). Leave the terminal running while you work. For later sessions, run the last line from the project directory. The dependencies stay in `.local/dependencies/`.
+
+## Ampixa TalkingHead setup
+
+The pip command above installs the [pinned TalkingHead package](https://github.com/Ampixa/talkinghead/tree/df63432690f1bd30f8d78ffd2f11cee625c591fc). CornerNarrator loads it in the app process and uses Core ML on Apple Silicon. The first render downloads the required files from [Hugging Face](https://huggingface.co/ampixa/talkinghead) into `.local/weights/`. The progress bar shows model preparation while the files download. Later renders reuse those files.
+
+<details>
+<summary>Download the weights in advance</summary>
+
+After installing the dependencies, run this from the project directory. It downloads the weight revision used by the installed model and keeps its directory structure.
+
+```sh
+PYTHONPATH="$PWD/.local/dependencies" python3.12 - <<'PY'
+from ampixa_talkinghead.weights import HF_REPO, HF_REVISION
+from huggingface_hub import snapshot_download
+
+snapshot_download(
+    repo_id=HF_REPO,
+    revision=HF_REVISION,
+    allow_patterns=["MANIFEST.json", "common/*", "coreml/*", "web/*"],
+    ignore_patterns=["*.ref.npz"],
+    local_dir=".local/weights",
+)
+PY
+
+AMPIXA_TH_WEIGHTS="$PWD/.local/weights" \
+  PYTHONPATH="$PWD/.local/dependencies" python3.12 app.py
+```
+
+If the weights are already on your Mac, point `AMPIXA_TH_WEIGHTS` to the folder that contains `MANIFEST.json`, `common/`, `coreml/`, and `web/`.
+
+</details>
+
+<details>
+<summary>Run TalkingHead on its own</summary>
+
+Replace `face.png` and `voice.wav` with your own files. This creates a standalone talking-head video named `avatar.mp4`. For a circular overlay, import the base video, portrait, and narration into CornerNarrator.
+
+```sh
+AMPIXA_TH_CACHE="$PWD/.local/weights" \
+  PYTHONPATH="$PWD/.local/dependencies" python3.12 - <<'PY'
+from ampixa_talkinghead import Avatar
+
+avatar = Avatar("face.png", renderer="realtime")
+avatar.speak("voice.wav", "avatar.mp4")
+PY
+```
+
+</details>
 
 ## Make a video
 
