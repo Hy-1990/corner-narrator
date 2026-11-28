@@ -1,28 +1,41 @@
 # CornerNarrator
 
-Add a round, lip-synced presenter to a video using a portrait and a recorded voiceover. CornerNarrator renders on Apple Silicon with [Ampixa TalkingHead](https://github.com/Ampixa/talkinghead) and composites the result with FFmpeg.
+Turn a video, a voiceover, and a portrait into an MP4 with a round, lip-synced presenter. CornerNarrator runs locally on Apple Silicon Macs.
 
-[简体中文](README.zh-CN.md)
+[Quick start](#quick-start) · [Watch the demo](https://github.com/Hy-1990/corner-narrator/releases/download/v0.1.0/cornernarrator-demo.mp4) · [简体中文](README.zh-CN.md)
 
-## Run locally
+[![CornerNarrator workspace beside an exported vertical video with a circular presenter in the lower-right corner](docs/media/demo-preview.jpg)](https://github.com/Hy-1990/corner-narrator/releases/download/v0.1.0/cornernarrator-demo.mp4)
 
-You need an Apple Silicon Mac, [uv](https://docs.astral.sh/uv/), Git, and FFmpeg.
+The demo is an actual CornerNarrator export. It uses a generated portrait and a synthetic voice made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M).
 
-    brew install uv ffmpeg
-    git clone https://github.com/Hy-1990/corner-narrator.git
-    cd corner-narrator
-    uv venv --python 3.12
-    uv pip install -r requirements.txt
-    .venv/bin/python app.py
+## Quick start
 
-Open [localhost:8765](http://localhost:8765). The first render downloads the official [Ampixa weights](https://huggingface.co/ampixa/talkinghead). Render inputs and outputs stay on your Mac.
+Use an **Apple Silicon Mac** with Homebrew and Git. These commands install FFmpeg and uv, then set up Python 3.12 for the app.
 
-1. Choose the base video, narration, and a front-facing portrait.
-2. Drag the bubble to place it. Adjust its size, portrait framing, and timing. Layout preview uses the still portrait.
-3. Render the MP4, review the animated result in Export, and download it.
+```sh
+brew install uv ffmpeg
+git clone https://github.com/Hy-1990/corner-narrator.git
+cd corner-narrator
+uv venv --python 3.12
+uv pip install -r requirements.txt
+.venv/bin/python app.py
+```
 
-The output keeps the base video's duration and uses the supplied narration as its audio track. If the narration ends earlier, the remaining video is silent and the bubble disappears. Repositioning or retiming the same presenter reuses the cached lip-sync clip. Local output and cache files are stored in the ignored .local directory.
+Open [127.0.0.1:8765](http://127.0.0.1:8765). Leave the terminal running while you work. The first render downloads the [Ampixa TalkingHead model weights](https://huggingface.co/ampixa/talkinghead).
 
-Use a portrait and narration you have permission to animate. Exports carry an AI-generated presenter tag in their MP4 metadata.
+## Make a video
 
-This application is MIT licensed. Ampixa TalkingHead code and weights use Apache-2.0.
+1. **Import.** Create a project and add the base video, recorded narration, and a front-facing portrait with lips closed. The first video supplies the default project name. Click the name to rename it.
+2. **Place the presenter.** Pick a corner or drag the circle in the preview. Adjust its size, crop, and when it appears. The Layout tab uses a still portrait to help you place it.
+3. **Render and review.** Watch the progress above the preview. When the export is ready, the app opens it in **Export**, where you can adjust playback volume, mute, or enter full screen. Press <kbd>Space</kbd> to play or pause and <kbd>F</kbd> for full screen. Download the MP4 when it looks right.
+4. **Come back later.** Reopen the project from the library to keep editing or view its export history. The interface supports English and Simplified Chinese, with light, dark, and system appearance.
+
+## Output and local files
+
+- The MP4 keeps the base video's duration and uses your narration as its audio track. When narration ends early, the presenter disappears and the remaining video is silent. Preview volume applies to playback only.
+- Your media, projects, exports, and model cache stay on your Mac in the repository's ignored `.local/` directory. CornerNarrator uses [Ampixa TalkingHead](https://github.com/Ampixa/talkinghead) with Core ML for lip sync and FFmpeg for compositing. The upstream project documents support for English and Nepali speech.
+- Use a portrait and voiceover you have permission to animate. Exports carry an AI-generated presenter tag in their MP4 metadata.
+
+## License
+
+CornerNarrator is [MIT licensed](LICENSE). Ampixa TalkingHead uses Apache-2.0 for its [code](https://github.com/Ampixa/talkinghead) and [model weights](https://huggingface.co/ampixa/talkinghead).

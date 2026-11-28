@@ -3,95 +3,321 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#efedf2">
+  <meta name="theme-color" content="#f7f7f5">
   <title>CornerNarrator</title>
   <link rel="stylesheet" href="/static/style.css">
   <script type="module" src="/static/editor.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/" aria-label="CornerNarrator home"><span class="brand-mark" aria-hidden="true"></span>CornerNarrator</a>
-    <div class="top-right"><span class="local"><i></i> On this Mac</span><a href="https://github.com/Hy-1990/corner-narrator">GitHub <span aria-hidden="true">↗</span></a></div>
+    <div class="top-left">
+      <a class="brand" href="#/" aria-label="CornerNarrator home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>CornerNarrator</span>
+      </a>
+      <nav class="breadcrumb" aria-label="Workspace navigation" data-label="navigation">
+        <span class="crumb-sep" id="crumb-sep" aria-hidden="true" hidden>/</span>
+        <a id="crumb-home" href="#/" data-t="projects" hidden>Projects</a>
+        <span class="crumb-sep" id="crumb-sep-2" aria-hidden="true" hidden>/</span>
+        <span id="breadcrumb-current" class="crumb-current" hidden></span>
+      </nav>
+    </div>
+    <div class="top-right">
+      <div id="language" class="segments preferences" role="group" data-label="language" style="--count: 2">
+        <button type="button" lang="zh-CN" data-choice="zh" aria-pressed="false">中文</button>
+        <button type="button" lang="en" data-choice="en" aria-label="English" aria-pressed="true">EN</button>
+      </div>
+      <div id="theme" class="segments preferences" role="group" data-label="appearance" style="--count: 3">
+        <button type="button" data-choice="system" data-t="systemShort" aria-pressed="true">Auto</button>
+        <button type="button" data-choice="light" data-t="light" aria-pressed="false">Light</button>
+        <button type="button" data-choice="dark" data-t="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
   </header>
-  <main class="studio">
-    <section class="monitor" aria-labelledby="preview-title">
-      <div class="section-bar">
-        <h1 id="preview-title">Preview</h1>
-        <div class="view-switch" aria-label="Preview view">
-          <button id="layout-mode" type="button" aria-pressed="true">Layout</button>
-          <button id="output-mode" type="button" aria-pressed="false" disabled>Export</button>
+
+  <main>
+    <!-- LIBRARY VIEW -->
+    <section class="library" id="library">
+      <div class="library-heading">
+        <div class="heading-meta">
+          <h1 data-t="projects">Projects</h1>
+          <span id="project-count" class="count-meta" hidden></span>
         </div>
+        <button class="primary" id="new-project" type="button">
+          <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
+          <span data-t="newProject">New project</span>
+        </button>
       </div>
-      <div class="stage" id="stage">
-        <div class="empty" id="empty">
-          <div class="empty-art" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
-          <button id="pick-video" class="soft-button" type="button">Choose a video</button>
+      <p id="library-message" class="status-banner" role="status" hidden></p>
+      <div class="library-grid" id="project-list"></div>
+      <div class="library-empty" id="library-empty" hidden>
+        <div class="empty-diagram" aria-hidden="true">
+          <span class="empty-screen"></span>
+          <span class="empty-bubble"></span>
         </div>
-        <div class="frame" id="frame" hidden>
-          <video id="source-video" playsinline preload="metadata"></video>
-          <div id="bubble" class="bubble" hidden title="Drag to move the presenter"><img id="portrait-preview" alt="Presenter placement"></div>
-        </div>
-        <video id="rendered-video" class="rendered" playsinline preload="metadata" hidden></video>
-        <audio id="voice-preview" preload="metadata"></audio>
+        <h2 data-t="emptyTitle">Start a project</h2>
+        <p data-t="emptyCopy">Choose a video, narration and a portrait to assemble your first export.</p>
       </div>
-      <div class="transport">
-        <button id="play" type="button" aria-label="Play preview" disabled><span aria-hidden="true">▶</span></button>
-        <output id="clock" for="seek">0:00 / 0:00</output>
-        <input id="seek" type="range" min="0" max="1" value="0" step="0.01" aria-label="Preview position" disabled>
-        <span id="format" class="format" hidden></span>
+      <section class="legacy" id="legacy" hidden>
+        <div class="section-divider">
+          <h2 data-t="earlierExports">Earlier exports</h2>
+        </div>
+        <div class="legacy-grid" id="legacy-list"></div>
+      </section>
+    </section>
+
+    <!-- EDITOR WORKSPACE VIEW -->
+    <section id="editor" class="workspace" hidden>
+      <div class="workspace-heading">
+        <a href="#/" class="icon-button back-link" aria-label="Back to projects">
+          <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>
+        </a>
+        <input id="project-name" maxlength="100" aria-label="Project name" placeholder="Untitled project">
+        <span id="save-state" class="save-state" role="status"></span>
+      </div>
+
+      <div class="studio">
+        <div class="studio-main">
+          <section id="preview-monitor" class="monitor" aria-labelledby="preview-title">
+            <div class="section-bar">
+              <div class="bar-left">
+                <h2 id="preview-title" data-t="preview">Preview</h2>
+                <span id="format" class="meta-chip" hidden></span>
+              </div>
+              <div id="preview-mode" class="segments view-switch" role="group" aria-label="Preview view" data-label="preview" style="--count: 2">
+                <button id="layout-mode" type="button" data-choice="layout" aria-pressed="true" data-t="layout">Layout</button>
+                <button id="output-mode" type="button" data-choice="export" aria-pressed="false" disabled data-t="exportPreview">Export</button>
+              </div>
+            </div>
+
+            <div id="render-progress" class="render-progress" hidden>
+              <div class="progress-line">
+                <span class="progress-stage-wrap"><span class="live-dot" aria-hidden="true"></span><span id="render-stage" role="status"></span></span>
+                <output id="render-percent"></output>
+              </div>
+              <div class="progress-track">
+                <progress id="progress-meter" max="100" aria-label="Render progress" data-label="renderProgress"></progress>
+              </div>
+            </div>
+
+            <div class="stage" id="stage">
+              <div class="empty" id="empty">
+                <div class="empty-diagram on-dark" aria-hidden="true">
+                  <span class="empty-screen"></span>
+                  <span class="empty-bubble"></span>
+                </div>
+                <p class="empty-hint" data-t="dropHint">Drop a video, narration or portrait here</p>
+                <button id="pick-video" class="soft-button" type="button">
+                  <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10V3m0 0L5.2 5.8M8 3l2.8 2.8M2.5 11.5v1a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1"/></svg>
+                  <span data-t="chooseVideo">Choose a video</span>
+                </button>
+              </div>
+
+              <div class="frame" id="frame" hidden>
+                <video id="source-video" playsinline preload="auto"></video>
+                <div class="snap-guides" id="snap-guides" aria-hidden="true">
+                  <span class="guide-v" id="guide-cx"></span>
+                  <span class="guide-h" id="guide-cy"></span>
+                  <span class="guide-safe" id="guide-safe"></span>
+                </div>
+                <div id="bubble" class="bubble" hidden title="Drag to move the presenter"></div>
+                <div id="coord-hud" class="coord-hud" hidden aria-hidden="true"></div>
+              </div>
+
+              <video id="rendered-video" class="rendered" playsinline preload="auto" hidden></video>
+              <audio id="voice-preview" preload="metadata"></audio>
+            </div>
+
+            <div class="transport">
+              <button id="play" class="transport-button" type="button" aria-label="Play preview" aria-keyshortcuts="Space" disabled>
+                <svg class="icon icon-play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 3.2 12.6 8l-8.1 4.8V3.2Z"/></svg>
+                <svg class="icon icon-pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.5" y="3" width="3" height="10" rx="1"/><rect x="9.5" y="3" width="3" height="10" rx="1"/></svg>
+              </button>
+              <output id="clock" for="seek">0:00 / 0:00</output>
+              <div class="timeline-wrap">
+                <div class="timeline-tracks" aria-hidden="true">
+                  <span class="track-voice" id="track-voice" hidden></span>
+                  <span class="track-bubble" id="track-bubble" hidden></span>
+                </div>
+                <input id="seek" type="range" min="0" max="1" value="0" step="0.01" aria-label="Preview position" data-label="previewPosition" disabled>
+              </div>
+              <div class="transport-actions">
+                <div class="export-audio" id="export-audio" hidden>
+                  <button id="export-mute" class="transport-button" type="button" aria-label="Mute preview">
+                    <svg class="icon icon-volume" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h2.5L8 3v10l-3.5-3H2zM10.5 6a3 3 0 0 1 0 4m2-6a5.5 5.5 0 0 1 0 8"/></svg>
+                    <svg class="icon icon-volume-muted" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h2.5L8 3v10l-3.5-3H2zM10.5 6l3.5 4m0-4-3.5 4"/></svg>
+                  </button>
+                  <input id="export-volume" type="range" min="0" max="100" value="100" aria-label="Preview volume" data-label="previewVolume">
+                </div>
+                <button id="fullscreen" class="transport-button" type="button" aria-keyshortcuts="F" aria-label="Maximize preview" disabled>
+                  <svg class="icon icon-expand" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>
+                  <svg class="icon icon-collapse" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5"/></svg>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="history" id="history" hidden aria-labelledby="history-title">
+            <div class="history-head">
+              <h2 id="history-title" data-t="exportHistory">Export history</h2>
+            </div>
+            <div id="export-list"></div>
+          </section>
+        </div>
+
+        <aside class="inspector" aria-label="Video settings" data-label="videoSettings">
+          <form id="render-form">
+            <section class="inspector-section">
+              <div class="section-head">
+                <h2 data-t="sourceFiles">Source files</h2>
+                <span class="slot-progress" id="slot-progress">0 / 3</span>
+              </div>
+              <div class="media-list">
+                <label class="media-field" data-drop="video">
+                  <input type="file" name="video" accept=".mp4,.mov,.m4v,.webm">
+                  <span class="file-badge" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.25" width="12" height="9.5" rx="2"/><path d="M6.8 6.4 10 8l-3.2 1.6V6.4Z" fill="currentColor" stroke="none"/></svg>
+                  </span>
+                  <span class="media-copy"><strong data-t="video">Video</strong><small data-name="video">MP4, MOV, WebM</small></span>
+                  <span class="file-state" aria-hidden="true">
+                    <svg class="icon icon-plus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9"/></svg>
+                    <svg class="icon icon-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.4 6.5 11.4 12.5 4.8"/></svg>
+                  </span>
+                </label>
+
+                <label class="media-field" data-drop="voice">
+                  <input type="file" name="voice" accept=".wav,.mp3,.m4a,.aac,.flac,.ogg,.opus">
+                  <span class="file-badge" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 7v2M5.5 4.5v7M8 2.5v11M10.5 5v6M13 6.5v3"/></svg>
+                  </span>
+                  <span class="media-copy"><strong data-t="voice">Narration</strong><small data-name="voice">WAV, MP3, M4A</small></span>
+                  <span class="file-state" aria-hidden="true">
+                    <svg class="icon icon-plus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9"/></svg>
+                    <svg class="icon icon-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.4 6.5 11.4 12.5 4.8"/></svg>
+                  </span>
+                </label>
+
+                <label class="media-field" data-drop="portrait">
+                  <input type="file" name="portrait" accept=".png,.jpg,.jpeg,.webp">
+                  <span class="file-badge portrait-thumb-badge" id="portrait-thumb-badge" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="6" r="2.5"/><path d="M3.5 13c.7-2.2 2.4-3.3 4.5-3.3s3.8 1.1 4.5 3.3"/></svg>
+                    <img id="portrait-slot-img" alt="" hidden>
+                  </span>
+                  <span class="media-copy"><strong data-t="portrait">Portrait</strong><small data-name="portrait">PNG, JPEG, WebP</small></span>
+                  <span class="file-state" aria-hidden="true">
+                    <svg class="icon icon-plus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9"/></svg>
+                    <svg class="icon icon-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.4 6.5 11.4 12.5 4.8"/></svg>
+                  </span>
+                </label>
+              </div>
+            </section>
+
+            <section class="inspector-section controls">
+              <div class="section-head">
+                <h2 data-t="presenter">Presenter</h2>
+                <button id="reset" class="text-button" type="button" data-t="reset">Reset</button>
+              </div>
+
+              <div class="placement-block">
+                <div class="field-head">
+                  <span data-t="cornerSnap">Placement</span>
+                  <span id="coord-inline" class="coord-inline">90%, 82%</span>
+                </div>
+                <div class="corner-grid" id="corner-presets" role="group" aria-label="Corner presets" data-label="cornerSnap">
+                  <button type="button" class="corner-btn" data-pos="0.10,0.14" title="Top left">
+                    <span class="corner-box"><i class="dot tl"></i></span>
+                    <span data-t="topLeft">Top left</span>
+                  </button>
+                  <button type="button" class="corner-btn" data-pos="0.90,0.14" title="Top right">
+                    <span class="corner-box"><i class="dot tr"></i></span>
+                    <span data-t="topRight">Top right</span>
+                  </button>
+                  <button type="button" class="corner-btn" data-pos="0.10,0.82" title="Bottom left">
+                    <span class="corner-box"><i class="dot bl"></i></span>
+                    <span data-t="bottomLeft">Bottom left</span>
+                  </button>
+                  <button type="button" class="corner-btn" data-pos="0.90,0.82" title="Bottom right">
+                    <span class="corner-box"><i class="dot br"></i></span>
+                    <span data-t="bottomRight">Bottom right</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="range-row">
+                <label for="size" data-t="bubbleSize">Bubble size</label>
+                <output id="size-value" for="size">28%</output>
+                <input type="range" id="size" name="size" min="0.14" max="0.48" step="0.01" value="0.28">
+              </div>
+
+              <div class="range-row">
+                <label for="portrait_y" data-t="framing">Portrait framing</label>
+                <output id="framing-value" for="portrait_y">33%</output>
+                <input type="range" id="portrait_y" name="portrait_y" min="0" max="1" step="0.01" value="0.33">
+              </div>
+
+              <label class="number-row">
+                <span data-t="offset">Narration starts</span>
+                <span class="unit-field"><input type="number" name="offset" min="0" max="7200" step="any" value="0"><em>s</em></span>
+              </label>
+
+              <details class="timing-disclosure">
+                <summary>
+                  <span data-t="visibility">Bubble visibility</span>
+                  <svg class="icon chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>
+                </summary>
+                <div class="timing-fields">
+                  <label class="number-row">
+                    <span data-t="showFrom">Show from</span>
+                    <span class="unit-field"><input type="number" name="from" min="0" max="7200" step="any" value="0"><em>s</em></span>
+                  </label>
+                  <label class="number-row">
+                    <span data-t="hideAt">Hide at</span>
+                    <span class="unit-field"><input type="number" name="until" min="0" max="7200" step="any" placeholder="End" data-placeholder="end"><em>s</em></span>
+                  </label>
+                </div>
+              </details>
+            </section>
+
+            <input type="hidden" name="x" value="0.90">
+            <input type="hidden" name="y" value="0.82">
+
+            <footer class="actions">
+              <p id="status" role="status" hidden></p>
+              <button class="render-button primary" id="render" type="submit" disabled>
+                <span data-t="render">Render video</span>
+                <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8h9m0 0L9 4.5M12.5 8 9 11.5"/></svg>
+              </button>
+              <a class="download" id="download" hidden>
+                <span data-t="download">Download MP4</span>
+                <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v7.5m0 0L5.2 7.7M8 10.5l2.8-2.8M3 13h10"/></svg>
+              </a>
+              <div class="shortcut-bar" aria-hidden="true">
+                <span><kbd>Space</kbd> <em data-t="playShort">Play</em></span>
+                <span><kbd>F</kbd> <em data-t="fullShort">Full</em></span>
+                <span><kbd>↑↓←→</kbd> <em data-t="nudgeShort">Nudge</em></span>
+              </div>
+            </footer>
+          </form>
+        </aside>
       </div>
     </section>
-    <aside class="inspector" aria-label="Video settings">
-      <form id="render-form">
-        <section class="inspector-section">
-          <h2>Source files</h2>
-          <label class="media-field">
-            <input type="file" name="video" accept=".mp4,.mov,.m4v,.webm" required>
-            <span class="file-icon video-icon" aria-hidden="true"></span>
-            <span><strong>Video</strong><small data-name="video">MP4, MOV, or WebM</small></span><span class="add" aria-hidden="true">+</span>
-          </label>
-          <label class="media-field">
-            <input type="file" name="voice" accept=".wav,.mp3,.m4a,.aac,.flac,.ogg,.opus" required>
-            <span class="file-icon voice-icon" aria-hidden="true">∿</span>
-            <span><strong>Narration</strong><small data-name="voice">WAV, MP3, or M4A</small></span><span class="add" aria-hidden="true">+</span>
-          </label>
-          <label class="media-field">
-            <input type="file" name="portrait" accept=".png,.jpg,.jpeg,.webp" required>
-            <span class="file-icon portrait-icon" aria-hidden="true"></span>
-            <span><strong>Portrait</strong><small data-name="portrait">PNG, JPEG, or WebP</small></span><span class="add" aria-hidden="true">+</span>
-          </label>
-        </section>
-        <section class="inspector-section controls">
-          <div class="control-title">
-            <h2>Presenter</h2>
-            <button id="reset" class="text-button" type="button">Reset</button>
-          </div>
-          <div class="range-row">
-            <label for="size">Bubble size</label><output id="size-value" for="size">28%</output>
-            <input type="range" id="size" name="size" min="0.14" max="0.48" step="0.01" value="0.28">
-          </div>
-          <div class="range-row">
-            <label for="portrait_y">Portrait framing</label>
-            <input type="range" id="portrait_y" name="portrait_y" min="0" max="1" step="0.01" value="0.33">
-          </div>
-          <label class="number-row">Narration starts<span><input type="number" name="offset" min="0" max="7200" step="any" value="0" required> s</span></label>
-          <details>
-            <summary>Bubble visibility</summary>
-            <div class="timing-fields">
-              <label class="number-row">Show from<span><input type="number" name="from" min="0" max="7200" step="any" value="0" required> s</span></label>
-              <label class="number-row">Hide at<span><input type="number" name="until" min="0" max="7200" step="any" placeholder="End"> s</span></label>
-            </div>
-          </details>
-        </section>
-        <input type="hidden" name="x" value="0.90">
-        <input type="hidden" name="y" value="0.82">
-        <footer class="actions">
-          <p id="status" role="status" aria-live="polite" hidden></p>
-          <button class="render-button" id="render" type="submit" disabled>Render video <span aria-hidden="true">↗</span></button>
-          <a class="download" id="download" hidden>Download MP4 <span aria-hidden="true">↓</span></a>
-        </footer>
-      </form>
-    </aside>
+
+    <!-- LEGACY EXPORT VIEW -->
+    <section id="legacy-view" class="legacy-view" hidden>
+      <div class="workspace-heading">
+        <a href="#/" class="icon-button" aria-label="Back to projects">
+          <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>
+        </a>
+        <h1 data-t="earlierExport">Earlier export</h1>
+      </div>
+      <div class="legacy-player">
+        <video controls playsinline preload="metadata"></video>
+      </div>
+      <a class="download legacy-dl" id="legacy-download">
+        <span data-t="download">Download MP4</span>
+        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v7.5m0 0L5.2 7.7M8 10.5l2.8-2.8M3 13h10"/></svg>
+      </a>
+    </section>
   </main>
 </body>
 </html>
