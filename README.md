@@ -80,7 +80,7 @@ PY
 
 - Exports keep the base video's duration. In **Narration** mode, the narration track replaces the base audio (if it ends early, the presenter disappears and remaining video is silent). In **Base video** mode, the uploaded dry voice drives lip-sync while the exported MP4 keeps the base video's full audio track. Preview volume applies to playback only.
 - Source files, projects, exports, cached avatars, and model weights stay locally in `.local/` (ignored by Git). CornerNarrator uses [Ampixa TalkingHead](https://github.com/Ampixa/talkinghead) with Core ML for lip sync and FFmpeg for compositing. Upstream documents speech support for English and Nepali.
-- Use a portrait and voiceover you have permission to animate. Exports carry an AI-generated presenter tag in their MP4 metadata.
+- Use a portrait and voiceover you have permission to animate, and follow your publishing platform's disclosure rules where required.
 
 ## License
 

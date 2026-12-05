@@ -214,7 +214,7 @@ def render(work, files, settings, state):
                 "-map", "[out]", "-map", f"0:a:{base_audio_index}",
                 "-t", f"{video_seconds:.6f}", "-c:v", "libx264", "-preset", "fast", "-crf", 18, "-pix_fmt", "yuv420p",
                 "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-map_metadata", "-1",
-                "-metadata", "comment=AI-generated presenter / CornerNarrator", work / "export-partial.mp4",
+                work / "export-partial.mp4",
             )
         else:
             full_graph = (
@@ -228,7 +228,7 @@ def render(work, files, settings, state):
                 "-map", "[out]", "-map", "[narration]",
                 "-t", f"{video_seconds:.6f}", "-c:v", "libx264", "-preset", "fast", "-crf", 18, "-pix_fmt", "yuv420p",
                 "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-map_metadata", "-1",
-                "-metadata", "comment=AI-generated presenter / CornerNarrator", work / "export-partial.mp4",
+                work / "export-partial.mp4",
             )
 
         still(work / "export-partial.mp4", work / "poster.jpg", video_seconds)
